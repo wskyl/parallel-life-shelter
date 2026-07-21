@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平行人生避难所</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg:#0a0a0b; --surface:#111114; --border:#1e1e24;
+      --text:#e8e6e3; --muted:#6b6a68; --warm:#c97d4e; --cool:#4e7dc9;
+    }
+    *{box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:Georgia,Cambria,serif;min-height:100vh;}
+    .narrative-prose{font-size:1.0625rem;line-height:1.9;letter-spacing:.01em;}
+    ::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .cursor::after{content:'▋';animation:blink .8s step-end infinite;color:var(--warm);font-size:.85em;vertical-align:text-bottom;}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .fade-in{animation:fadeIn .6s ease-out;}
+    .slide-up{animation:slideUp .4s ease-out;}
+    @keyframes aura{
+      0%{box-shadow:inset 0 0 140px 50px rgba(201,125,78,.14);}
+      50%{box-shadow:inset 0 0 140px 50px rgba(120,100,90,.10);}
+      100%{box-shadow:inset 0 0 140px 50px rgba(78,125,201,.14);}
+    }
+    .aura{animation:aura 40s ease-in-out infinite alternate;}
+    .page{display:none;} .page.active{display:block;}
+    textarea{resize:none;overflow:hidden;}
+    #story-scroll{height:calc(100vh - 140px);overflow-y:auto;padding-bottom:20px;}
+  </style>
+  <script>tailwind.config={theme:{extend:{}}}</script>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <main class="min-h-screen flex flex-col items-center justify-center px-4 py-16 relative overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse at 50% 60%,rgba(201,125,78,.06) 0%,transparent 70%)"></div>
+    <div class="relative z-10 flex flex-col items-center gap-12 w-full max-w-2xl">
+
+      <div class="text-center fade-in">
+        <h1 class="text-3xl font-serif tracking-wide mb-3" style="color:#e8e6e3">平行人生避难所</h1>
+        <p class="text-base font-serif italic" style="color:#6b6a68">活一小时，然后离开。</p>
+      </div>
+
+      <div class="w-full slide-up">
+        <div class="relative">
+          <div class="absolute left-5 top-5 font-serif text-lg select-none" style="color:#c97d4e">假如</div>
+          <textarea id="prompt-input" rows="2" maxlength="200"
+            placeholder="……我能看见每个人头顶的死亡倒计时"
+            class="w-full rounded-2xl pt-5 pb-5 pl-16 pr-28 font-serif text-base leading-relaxed focus:outline-none"
+            style="background:#111114;border:1px solid #1e1e24;color:#e8e6e3;min-height:72px;"
+            oninput="document.getElementById('cc').textContent=this.value.length+'/200'"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();startStory();}"
+          ></textarea>
+          <div class="absolute right-3 bottom-3 flex items-center gap-2">
+            <span id="cc" class="text-xs" style="color:#6b6a68">0/200</span>
+            <button onclick="startStory()" id="enter-btn" class="px-4 py-1.5 rounded-xl text-sm font-medium" style="background:#c97d4e;color:#0a0a0b">进入</button>
+          </div>
+        </div>
+        <p class="text-center text-xs mt-3" style="color:#6b6a68">你将活一个小时，然后离开。没有存档，没有重来。</p>
+      </div>
+
+      <div class="w-full slide-up">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-sm" style="color:#6b6a68">或者，从这里开始……</span>
+          <button onclick="renderTemplates()" class="text-sm" style="color:#6b6a68">↻ 换一批</button>
+        </div>
+        <div id="tpl-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+      </div>
+
+      <p class="text-xs text-center max-w-xs" style="color:rgba(107,106,104,.5)">没有选项，没有攻略，没有重来。<br>每段故事都是绝对独特的生命切片。</p>
+    </div>
+  </main>
+</div>
+
+<!-- STORY -->
+<div id="page-story" class="page">
+  <div class="aura pointer-events-none fixed inset-0 z-0"></div>
+  <div id="story-scroll" class="relative z-10 pt-12">
+    <div id="narrative" class="narrative-prose max-w-2xl mx-auto px-6 py-8"></div>
+  </div>
+  <div class="fixed bottom-0 left-0 right-0 z-20 pt-12 pb-6 px-4"
+       style="background:linear-gradient(to top,#0a0a0b,rgba(10,10,11,.95),transparent)">
+    <div class="max-w-2xl mx-auto">
+      <div class="flex gap-3 items-end rounded-xl p-3" style="background:#111114;border:1px solid #1e1e24">
+        <textarea id="action-input" rows="1" maxlength="500"
+          placeholder="你做了什么，说了什么，或者想了什么……"
+          class="flex-1 bg-transparent font-serif focus:outline-none"
+          style="color:#e8e6e3;font-size:.9375rem;line-height:1.6;min-height:24px;max-height:200px;"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,200)+'px'"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAction();}"
+        ></textarea>
+        <button id="send-btn" onclick="sendAction()"
+          class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center"
+          style="background:#c97d4e;color:#0a0a0b">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 1L13 7L7 13M1 7H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <p class="text-center text-xs mt-2" style="color:#6b6a68">Enter 发送 · Shift+Enter 换行 · 想做什么就做什么</p>
+    </div>
+  </div>
+  <button onclick="endStory()" id="end-btn"
+    class="fixed top-4 right-4 z-30 text-xs px-3 py-1.5 rounded-lg transition-all"
+    style="color:#6b6a68;border:1px solid #1e1e24;background:rgba(17,17,20,0.85);backdrop-filter:blur(4px);display:none">
+    ◼ 结束这段人生
+  </button>
+</div>
+
+<!-- MEMORIAL -->
+<div id="page-memorial" class="page">
+  <div class="pointer-events-none fixed inset-0" style="background:radial-gradient(ellipse at 50% 20%,rgba(78,125,201,.05) 0%,transparent 60%)"></div>
+  <article class="max-w-2xl mx-auto px-6 py-16">
+    <header class="mb-12 text-center">
+      <p class="text-xs mb-4 tracking-widest uppercase" style="color:#6b6a68">人生切片 · 纪念页</p>
+      <h1 id="m-title" class="font-serif text-2xl leading-snug mb-6" style="color:#e8e6e3">生成中……</h1>
+      <p id="m-date" class="text-xs font-mono" style="color:#6b6a68"></p>
+    </header>
+    <div id="m-body" class="narrative-prose mb-16 pt-10" style="color:rgba(232,230,227,.85);border-top:1px solid #1e1e24"></div>
+    <footer class="pt-8 flex flex-col sm:flex-row gap-3 items-center justify-between" style="border-top:1px solid #1e1e24">
+      <div class="flex gap-3">
+        <button id="copy-btn" onclick="copyMem()" class="text-sm rounded-xl px-4 py-2" style="color:#6b6a68;border:1px solid #1e1e24">复制全文</button>
+        <button onclick="replayStory()" class="text-sm rounded-xl px-4 py-2" style="background:#c97d4e;color:#0a0a0b">再活一次</button>
+      </div>
+      <button onclick="goHome()" class="text-sm" style="color:#6b6a68">← 回到入口</button>
+    </footer>
+  </article>
+</div>
+
+<script>
+// ── 所有 API 调用均走后端，无 Key 暴露 ───────────────────────────────────────
+let sessionId = '';
+let seed = '';
+let streaming = false;
+let turns = 0;
+let storyLog = '';
+
+const TPLS = [
+  {c:'怀旧',      p:'假如能回到那个再也回不去的普通下午'},
+  {c:'遗憾/勇气', p:'假如那条没发的消息，你按下了发送'},
+  {c:'悬疑',      p:'假如月亮今晚不会升起，而你知道为什么'},
+  {c:'生存',      p:'假如醒来发现整座城只有你一个人'},
+  {c:'温暖',      p:'假如已故的人给你打了一通电话'},
+  {c:'奇幻',      p:'假如你的影子在今天有了自己的意志'},
+  {c:'平行',      p:'假如你遇见了另一个版本的你，ta过得比你好'},
+  {c:'成长',      p:'假如你可以和十年前的自己通一次电话'},
+  {c:'悬疑',      p:'假如你的梦境正在被某个陌生人观看'},
+  {c:'失去',      p:'假如某个陌生人手里拿着你最珍贵的记忆'},
+  {c:'末日',      p:'假如这个世界明天就要关服'},
+  {c:'命运',      p:'假如你一直在等的那个人，其实一直在等你'},
+  {c:'哲学',      p:'假如每次选择都会分裂出一个平行的你'},
+  {c:'放下',      p:'假如遗忘不是被动的，而是你主动选择的'},
+  {c:'冒险',      p:'假如你有24小时逃离这座即将消失的城'},
+  {c:'责任',      p:'假如你是最后一个记得某件事的人'},
+  {c:'奇幻',      p:'假如你的眼泪能变成某种实体'},
+  {c:'荒诞',      p:'假如你的人生是一部正在被直播的纪录片'},
+];
+const CC = {
+  '怀旧':'#f59e0b','遗憾/勇气':'#f87171','悬疑':'#a78bfa',
+  '生存':'#fb923c','温暖':'#f9a8d4','奇幻':'#c084fc',
+  '平行':'#22d3ee','成长':'#34d399','失去':'#94a3b8',
+  '末日':'#a8a29e','命运':'#fbbf24','哲学':'#818cf8',
+  '放下':'#6ee7b7','冒险':'#f97316','责任':'#64748b','荒诞':'#e879f9'
+};
+
+// ── nav ───────────────────────────────────────────────────────────────────────
+function nav(id){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById('page-'+id).classList.add('active'); scrollTo(0,0); }
+
+// ── home ──────────────────────────────────────────────────────────────────────
+function renderTemplates(){
+  const s=[...TPLS].sort(()=>Math.random()-.5).slice(0,6);
+  document.getElementById('tpl-grid').innerHTML=s.map(t=>`
+    <button onclick="fillPrompt('${t.p.replace(/'/g,"\\'")}')"
+      class="text-left p-3 rounded-xl" style="border:1px solid #1e1e24;background:#111114;">
+      <span class="text-xs font-medium uppercase tracking-wider mb-1.5 block" style="color:${CC[t.c]}90">${t.c}</span>
+      <span class="text-xs leading-relaxed" style="color:rgba(232,230,227,.7)">${t.p}</span>
+    </button>`).join('');
+}
+function fillPrompt(t){
+  const el=document.getElementById('prompt-input');
+  el.value=t; document.getElementById('cc').textContent=t.length+'/200'; el.focus();
+}
+
+async function startStory(){
+  const v=document.getElementById('prompt-input').value.trim();
+  if(!v||streaming)return;
+
+  const btn=document.getElementById('enter-btn');
+  btn.textContent='进入中…'; btn.disabled=true;
+
+  try{
+    const r=await fetch('/plr/start',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({seed:v}),
+    });
+    const d=await r.json();
+    sessionId=d.session_id;
+    seed=v; turns=0; storyLog='';
+
+    nav('story');
+    document.getElementById('narrative').innerHTML='';
+    document.getElementById('end-btn').style.display='none';
+    document.getElementById('action-input').placeholder='你做了什么，说了什么，或者想了什么……';
+
+    streamNarrative(`故事设定：「${v}」\n\n请直接开始叙事。`);
+  }catch(e){
+    btn.textContent='进入'; btn.disabled=false;
+    alert('无法连接到服务器，请稍后重试');
+  }
+}
+
+// ── streaming ─────────────────────────────────────────────────────────────────
+async function streamNarrative(userInput){
+  streaming=true; setUI(true);
+
+  let full='';
+  let rendered=0;
+  let activePara=null;
+
+  function getOrCreate(){
+    if(!activePara){
+      activePara=document.createElement('p');
+      activePara.className='mb-5 leading-loose fade-in cursor';
+      activePara.style.cssText='color:#e8e6e3;white-space:pre-wrap;';
+      document.getElementById('narrative').appendChild(activePara);
+    }
+    return activePara;
+  }
+
+  const url='/plr/stream?session_id='+encodeURIComponent(sessionId)+'&user_input='+encodeURIComponent(userInput);
+
+  try{
+    const r=await fetch(url);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+
+    const reader=r.body.getReader(), dec=new TextDecoder();
+    let buf='';
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n'); buf=lines.pop()??'';
+      for(const ln of lines){
+        if(!ln.startsWith('data: '))continue;
+        try{
+          const ev=JSON.parse(ln.slice(6));
+          if(ev.type==='token'){
+            full+=ev.content;
+            const since=full.slice(rendered);
+            const parts=since.split(/\n\n+/);
+            if(parts.length>1){
+              for(let i=0;i<parts.length-1;i++){
+                const para=getOrCreate();
+                para.textContent=stripHint(parts[i]).trim();
+                para.classList.remove('cursor');
+                activePara=null;
+                rendered+=parts[i].length+2;
+              }
+            }
+            const tail=parts[parts.length-1];
+            if(tail.trim()){ const p=getOrCreate(); p.textContent=stripHint(tail); }
+            scrollNarrative();
+          } else if(ev.type==='error'){
+            throw new Error(ev.message);
+          }
+        }catch(parseErr){}
+      }
+    }
+
+    if(activePara){
+      activePara.classList.remove('cursor');
+      const ft=stripHint(full.slice(rendered)).trim();
+      if(ft) activePara.textContent=ft; else activePara.remove();
+      activePara=null;
+    }
+
+    storyLog+=(storyLog?'\n\n':'')+full;
+    turns++;
+
+    const hint=extractHint(full);
+    if(hint) document.getElementById('action-input').placeholder=hint;
+
+  }catch(err){
+    const ep=document.createElement('p');
+    ep.style.cssText='color:rgba(232,230,227,.4);font-style:italic;';
+    ep.textContent='[叙事出现了一道裂缝：'+err.message+']';
+    document.getElementById('narrative').appendChild(ep);
+  }finally{
+    streaming=false;
+    setUI(false, extractHint(full));
+    if(turns>=2) document.getElementById('end-btn').style.display='block';
+    document.getElementById('action-input').focus();
+    scrollNarrative();
+    document.getElementById('enter-btn').textContent='进入';
+    document.getElementById('enter-btn').disabled=false;
+  }
+}
+
+function extractHint(text){
+  const m=text.match(/^>\s*_[（(](.+?)[）)]_/m);
+  return m?m[1].trim():'';
+}
+function stripHint(text){
+  return text.replace(/^---\s*$/gm,'').replace(/^>\s*_.*_\s*$/gm,'').trimEnd();
+}
+function setUI(on,hint=''){
+  document.getElementById('send-btn').style.background=on?'#1e1e24':'#c97d4e';
+  document.getElementById('send-btn').style.color=on?'#6b6a68':'#0a0a0b';
+  if(on) document.getElementById('action-input').placeholder='……';
+  else if(hint) document.getElementById('action-input').placeholder=hint;
+  else document.getElementById('action-input').placeholder='你做了什么，说了什么，或者想了什么……';
+}
+function scrollNarrative(){ const s=document.getElementById('story-scroll'); s.scrollTop=s.scrollHeight; }
+
+function sendAction(){
+  if(streaming||!sessionId)return;
+  const el=document.getElementById('action-input'), t=el.value.trim();
+  if(!t)return;
+  const up=document.createElement('p');
+  up.className='mb-5 leading-loose fade-in';
+  up.style.cssText='color:rgba(232,230,227,.4);font-style:italic;white-space:pre-wrap;';
+  up.textContent='「'+t+'」';
+  document.getElementById('narrative').appendChild(up);
+  el.value=''; el.style.height='auto'; scrollNarrative();
+  streamNarrative(t);
+}
+
+// ── memorial ──────────────────────────────────────────────────────────────────
+function endStory(){ nav('memorial'); buildMemorial(); }
+
+async function buildMemorial(){
+  const now=new Date();
+  const ds=`${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('m-date').textContent='活于 '+ds+' · 平行人生避难所';
+  document.getElementById('m-body').innerHTML='<p style="color:#6b6a68;font-style:italic">正在提炼这段人生……</p>';
+
+  try{
+    const r=await fetch('/plr/memorial',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({session_id:sessionId}),
+    });
+    const d=await r.json();
+    document.getElementById('m-title').textContent=d.title;
+    const body=document.getElementById('m-body'); body.innerHTML='';
+    d.body.split(/\n\n+/).filter(s=>s.trim()).forEach(txt=>{
+      const p=document.createElement('p'); p.className='mb-5 leading-loose'; p.textContent=txt.trim(); body.appendChild(p);
+    });
+  }catch{
+    document.getElementById('m-title').textContent='这一小时，属于你';
+    document.getElementById('m-body').innerHTML=`<p class="mb-5 leading-loose">这是一段始于「${seed}」的平行人生。你在这个世界里真实地走过。</p>`;
+  }
+}
+
+function copyMem(){
+  const t=document.getElementById('m-title').textContent;
+  const d=document.getElementById('m-date').textContent;
+  const b=document.getElementById('m-body').innerText;
+  navigator.clipboard.writeText(t+'\n\n'+b+'\n\n'+d).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    btn.textContent='已复制'; setTimeout(()=>btn.textContent='复制全文',2000);
+  });
+}
+function goHome(){ document.getElementById('prompt-input').value=''; document.getElementById('cc').textContent='0/200'; nav('home'); }
+
+async function replayStory(){
+  if(!seed||streaming)return;
+  turns=0; storyLog='';
+  try{
+    const r=await fetch('/plr/start',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({seed}),
+    });
+    const d=await r.json();
+    sessionId=d.session_id;
+    nav('story');
+    document.getElementById('narrative').innerHTML='';
+    document.getElementById('end-btn').style.display='none';
+    document.getElementById('action-input').placeholder='你做了什么，说了什么，或者想了什么……';
+    streamNarrative(`故事设定：「${seed}」\n\n请直接开始叙事。`);
+  }catch{}
+}
+
+renderTemplates();
+</script>
+</body>
+</html>
